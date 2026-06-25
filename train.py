@@ -8,6 +8,10 @@ import os
 os.environ["PYTORCH_ALLOC_CONF"] = "expandable_segments:True"
 os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"
 
+from memory_system.gpu import select_gpu, selection_message
+
+_selected_gpu = select_gpu()
+
 import gc
 import math
 import time
@@ -24,6 +28,9 @@ repo = "varunneal/flash-attention-3" if cap == (9, 0) else "kernels-community/fl
 fa3 = get_kernel(repo).flash_attn_interface
 
 from prepare import MAX_SEQ_LEN, TIME_BUDGET, Tokenizer, make_dataloader, evaluate_bpb
+
+if message := selection_message(_selected_gpu):
+    print(message)
 
 # ---------------------------------------------------------------------------
 # GPT Model
