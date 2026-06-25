@@ -93,6 +93,9 @@ def close_window(window: dict[str, Any] | None = None, *, reason: str = "manual"
             "event_count": window["event_count"], "train_examples": stats["train_examples"], "status": "skipped",
             "reason": "insufficient_data",
         })
+    elif config["memory"].get("auto_train_on_close", False):
+        from .train_lora import train_window
+        train_window(window["window_id"])
     return window
 
 

@@ -9,8 +9,11 @@ from .collector import collect_experiment
 from .config import initialize, load_config, save_config
 from .dataset_builder import build_dataset
 from .events import make_event
+from .generate_context import build_context
 from .intervals import parse_interval
+from .query import answer
 from .registry import list_records
+from .train_lora import inspect_linear_modules, latest_closed_window, train_window
 from .window_manager import WINDOWS_DIR, close_window, ensure_open_window, get_open_window, list_windows, record_event, tick
 
 app = typer.Typer(no_args_is_help=True, help="Temporal LoRA memory for AutoResearch.")
@@ -73,6 +76,7 @@ def note(text: str) -> None:
 @app.command("tick")
 def tick_command() -> None:
     window, closed = tick()
+    build_context("What should we try next?")
     typer.echo(f"{'Closed expired window and opened' if closed else 'Current window'}: {window['window_id']}")
 
 
@@ -99,6 +103,29 @@ def list_windows_command() -> None:
 def list_adapters_command() -> None:
     for record in list_records():
         typer.echo(f"{record.get('adapter_id')}\t{record.get('status')}\t{record.get('adapter_path', '-')}")
+
+
+@app.command("build-context")
+def build_context_command(query: str = typer.Option("What should we try next?")) -> None:
+    path, selected = build_context(query)
+    typer.echo(f"Wrote {path} using {len(selected.window_ids)} window(s)")
+
+
+@app.command("query")
+def query_command(query: str, use_adapter: bool = typer.Option(True, "--use-adapter/--rag-only")) -> None:
+    typer.echo(answer(query, use_adapter=use_adapter))
+
+
+@app.command("train-lora")
+def train_lora_command(window: str | None = typer.Option(None), latest_closed_window_flag: bool = typer.Option(False, "--latest-closed-window")) -> None:
+    identifier = latest_closed_window() if latest_closed_window_flag or window is None else window
+    typer.echo(json.dumps(train_window(identifier), indent=2))
+
+
+@app.command("inspect-model")
+def inspect_model_command(model: str) -> None:
+    for module in inspect_linear_modules(model):
+        typer.echo(module)
 
 
 def main() -> None:
