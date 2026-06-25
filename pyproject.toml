@@ -34,6 +34,13 @@ dev = ["pytest>=8.3"]
 [project.scripts]
 autoresearch-memory = "memory_system.cli:main"
 
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["memory_system*"]
+
 [tool.uv.sources]
 torch = [
     { index = "pytorch-cu128" },
