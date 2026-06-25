@@ -37,6 +37,10 @@ uv run prepare.py
 uv run train.py
 ```
 
+On multi-GPU NVIDIA servers, `train.py` queries `nvidia-smi` before importing
+PyTorch and exposes only the GPU with the most free memory through
+`CUDA_VISIBLE_DEVICES`. An explicitly set `CUDA_VISIBLE_DEVICES` is respected.
+
 If the above commands all work ok, your setup is working and you can go into autonomous research mode.
 
 ## Running the agent
@@ -49,6 +53,46 @@ Hi have a look at program.md and let's kick off a new experiment! let's do the s
 
 The `program.md` file is essentially a super lightweight "skill".
 
+## Temporal LoRA memory (optional)
+
+This fork adds an auditable memory sidecar without changing `prepare.py` or the
+normal experiment loop. Exact commits, metrics, logs, and diffs remain a
+retrieval layer; one optional QLoRA adapter per closed UTC window learns lossy
+research patterns. `memory/active_context.md` bridges that memory back to an
+external coding agent.
+
+```bash
+uv sync --extra memory
+autoresearch-memory init --interval 1d   # also supports 6h, 1w, etc.
+
+uv run train.py > run.log 2>&1
+autoresearch-memory record --run-log run.log --results results.tsv \
+  --description "baseline"
+autoresearch-memory note "Test optimizer changes before larger models."
+autoresearch-memory close-now
+autoresearch-memory train-lora --latest-closed-window
+autoresearch-memory build-context --query "What should we try next?"
+```
+
+Useful operations:
+
+```bash
+autoresearch-memory status
+autoresearch-memory set-interval 6h
+autoresearch-memory tick
+autoresearch-memory query --rag-only "What failed recently?"
+autoresearch-memory query "What should we try next?"  # uses one matching adapter
+autoresearch-memory list-windows
+autoresearch-memory list-adapters
+```
+
+Adapters target `Qwen/Qwen2.5-Coder-7B-Instruct` by default and train on the
+single GPU with the most free memory. Adjust thresholds, model, and QLoRA
+settings in the generated `memory/config.yaml`. The default does not train
+automatically on close; set `memory.auto_train_on_close: true` to enable that.
+Generated memory artifacts are local and gitignored. See
+[`memory/README.md`](memory/README.md) and [`docs/evaluation.md`](docs/evaluation.md).
+
 ## Project structure
 
 ```
@@ -56,6 +100,7 @@ prepare.py      — constants, data prep + runtime utilities (do not modify)
 train.py        — model, optimizer, training loop (agent modifies this)
 program.md      — agent instructions
 pyproject.toml  — dependencies
+memory_system/  — optional temporal memory sidecar
 ```
 
 ## Design choices

@@ -18,6 +18,16 @@ To set up a new experiment, work with the user to:
 
 Once you get confirmation, kick off the experimentation.
 
+## Temporal Memory
+
+Before proposing a new experiment, read `memory/active_context.md` if it
+exists. Use it as advisory context only. Exact experiment outcomes must still
+be verified against `results.tsv`, `run.log`, and git history.
+
+Do not modify files under `memory_system/` unless the human explicitly asks
+you to work on the memory system. The normal experiment loop remains focused
+on editing `train.py`.
+
 ## Experimentation
 
 Each experiment runs on a single GPU. The training script runs for a **fixed time budget of 5 minutes** (wall clock training time, excluding startup/compilation). You launch it simply as: `uv run train.py`.

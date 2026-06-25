@@ -1,0 +1,4 @@
+{"type":"exact_recall","prompt":"What was the best val_bpb in this window?","requires":["commit","val_bpb"]}
+{"type":"failed_idea_avoidance","prompt":"Should we retry the recorded OOM idea unchanged?","requires":["prior_failure","safer_variant"]}
+{"type":"next_experiment","prompt":"Given recent results, propose one next experiment.","score_range":[0,3]}
+{"type":"temporal_comparison","prompt":"How did the research direction change between these windows?","requires":["accurate_contrast","exact_evidence"]}
