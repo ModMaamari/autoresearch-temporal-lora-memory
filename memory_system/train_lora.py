@@ -7,6 +7,7 @@ from typing import Any
 
 from .config import ROOT, load_config
 from .gpu import select_gpu, selection_message
+from .gpu_lock import acquire_gpu_lock
 from .intervals import format_timestamp, utc_now
 from .registry import register
 from .window_manager import WINDOWS_DIR, list_windows
@@ -29,6 +30,13 @@ def _load_jsonl(path: Path) -> list[dict[str, Any]]:
         return [json.loads(line) for line in handle if line.strip()]
 
 
+def _portable_path(path: Path) -> str:
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
 def latest_closed_window() -> str:
     closed = [window for window in list_windows() if window["status"] == "closed"]
     if not closed:
@@ -37,6 +45,7 @@ def latest_closed_window() -> str:
 
 
 def train_window(window_id: str) -> dict[str, Any]:
+    gpu_lock = acquire_gpu_lock(f"memory-lora:{window_id}")
     selected = select_gpu()
     if message := selection_message(selected):
         print(message)
@@ -57,7 +66,7 @@ def train_window(window_id: str) -> dict[str, Any]:
         raise RuntimeError("Window does not meet min_events_for_lora/min_train_examples_for_lora")
     set_seed(lora["seed"])
     quantization = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.bfloat16) if lora["load_in_4bit"] else None
-    model = AutoModelForCausalLM.from_pretrained(lora["base_research_model"], revision=lora.get("base_model_revision"), quantization_config=quantization, device_map={"": 0}, torch_dtype=torch.bfloat16 if lora["bf16"] else None, trust_remote_code=False)
+    model = AutoModelForCausalLM.from_pretrained(lora["base_research_model"], revision=lora.get("base_model_revision"), quantization_config=quantization, device_map={"": 0}, dtype=torch.bfloat16 if lora["bf16"] else None, trust_remote_code=False)
     tokenizer = AutoTokenizer.from_pretrained(lora["base_research_model"], revision=lora.get("base_model_revision"), trust_remote_code=False)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
@@ -85,6 +94,7 @@ def train_window(window_id: str) -> dict[str, Any]:
     (output / "training_args.json").write_text(json.dumps(args.to_dict(), indent=2, default=str) + "\n", encoding="utf-8")
     metrics = {"window_id": window_id, "base_model": lora["base_research_model"], "base_model_revision": lora.get("base_model_revision"), "train_examples": len(train_rows), "eval_examples": len(eval_rows), "train_loss": train_result.training_loss, "eval_loss": eval_metrics.get("eval_loss"), "eval_perplexity": math.exp(eval_metrics["eval_loss"]) if eval_metrics.get("eval_loss", 100) < 20 else None, "rank": lora["rank"], "alpha": lora["alpha"], "dropout": lora["dropout"], "dataset_sha256": manifest.get("dataset_sha256"), "seed": lora["seed"], "created_at": format_timestamp(utc_now())}
     (window_dir / "metrics.json").write_text(json.dumps(metrics, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    record = {"adapter_id": f"lora_{window_id}", "window_id": window_id, "start_ts": manifest["start_ts"], "end_ts": manifest["end_ts"], "interval": manifest["interval"], "base_model": lora["base_research_model"], "adapter_path": str(output.relative_to(ROOT)), "summary_path": str((window_dir / "summary.md").relative_to(ROOT)), "event_count": manifest["event_count"], "train_examples": len(train_rows), "eval_loss": metrics["eval_loss"], "status": "trained", "created_at": metrics["created_at"]}
+    record = {"adapter_id": f"lora_{window_id}", "window_id": window_id, "start_ts": manifest["start_ts"], "end_ts": manifest["end_ts"], "interval": manifest["interval"], "base_model": lora["base_research_model"], "adapter_path": _portable_path(output), "summary_path": _portable_path(window_dir / "summary.md"), "event_count": manifest["event_count"], "train_examples": len(train_rows), "eval_loss": metrics["eval_loss"], "status": "trained", "created_at": metrics["created_at"]}
     register(record)
+    del gpu_lock
     return metrics

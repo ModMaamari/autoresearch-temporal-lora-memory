@@ -95,7 +95,23 @@ def close_window(window: dict[str, Any] | None = None, *, reason: str = "manual"
         })
     elif config["memory"].get("auto_train_on_close", False):
         from .train_lora import train_window
-        train_window(window["window_id"])
+        try:
+            train_window(window["window_id"])
+        except Exception as exc:
+            register({
+                "adapter_id": f"lora_{window['window_id']}",
+                "window_id": window["window_id"],
+                "start_ts": window["start_ts"],
+                "end_ts": window["end_ts"],
+                "interval": window["interval"],
+                "event_count": window["event_count"],
+                "train_examples": stats["train_examples"],
+                "status": "failed",
+                "reason": f"{type(exc).__name__}: {exc}",
+            })
+            (directory / "adapter_error.log").write_text(
+                f"{type(exc).__name__}: {exc}\n", encoding="utf-8"
+            )
     return window
 
 

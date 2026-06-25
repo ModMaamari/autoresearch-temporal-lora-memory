@@ -93,6 +93,24 @@ automatically on close; set `memory.auto_train_on_close: true` to enable that.
 Generated memory artifacts are local and gitignored. See
 [`memory/README.md`](memory/README.md) and [`docs/evaluation.md`](docs/evaluation.md).
 
+### Unattended 72-hour run
+
+The three-day launcher starts four persistent `tmux` windows:
+
+- Codex GPT-5.5 (medium reasoning) with no approvals or sandbox;
+- a five-minute live `val_bpb`/GPU dashboard;
+- a one-minute memory scheduler that closes and trains two-hour windows;
+- a local dashboard web server on `127.0.0.1:8765`.
+
+```bash
+bash scripts/launch_3day.sh
+tmux attach -t autoresearch-3d
+```
+
+Runtime logs and graphs are written under `run_artifacts/current/`. Every
+experimental commit also produces a separate
+`run_artifacts/changelogs/changelog_<timestamp>.log`.
+
 ## Project structure
 
 ```

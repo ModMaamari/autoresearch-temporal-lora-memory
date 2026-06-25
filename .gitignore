@@ -30,3 +30,5 @@ memory/windows/
 memory/registry/*.jsonl
 memory/registry/*.sqlite
 run.log
+run_artifacts/
+changelog_*.log

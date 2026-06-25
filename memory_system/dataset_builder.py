@@ -25,6 +25,33 @@ def build_examples(events: list[dict[str, Any]], previous_summary: str | None = 
         ("Propose the next low-risk experiment, with rationale, risk, expected metric direction, and evidence.", summary),
     ]
     failures = [e for e in events if e.get("status") == "crash"]
+    experiments = [
+        e for e in events
+        if e.get("type") in {"experiment_result", "experiment_crash"}
+    ]
+    for event in experiments:
+        commit = event.get("commit", "unknown")
+        description = event.get("description", "unspecified experiment")
+        metric = event.get("val_bpb")
+        exact = (
+            f"Commit {commit} tested: {description}. "
+            f"Status: {event.get('status', 'unknown')}."
+        )
+        if isinstance(metric, (int, float)):
+            exact += f" Exact val_bpb: {metric:.6f}."
+        prompts.append((
+            f"What exactly happened in experiment {commit}?",
+            exact,
+        ))
+        prompts.append((
+            f"What lesson should influence the next experiment after {commit}?",
+            (
+                f"Use commit {commit} as evidence. The change was '{description}' "
+                f"and its recorded status was {event.get('status', 'unknown')}. "
+                "Prefer a small follow-up that isolates one variable; verify all "
+                "exact metrics against the retrieved event."
+            ),
+        ))
     for event in failures:
         prompts.append((f"Should we retry this idea unchanged: {event.get('description', '')}?", f"Do not retry unchanged. The recorded attempt at commit {event.get('commit', 'unknown')} crashed. Investigate the exact log and try a smaller, testable variant."))
     if previous_summary:
