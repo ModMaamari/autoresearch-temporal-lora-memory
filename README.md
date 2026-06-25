@@ -100,7 +100,7 @@ The three-day launcher starts four persistent `tmux` windows:
 - Codex GPT-5.5 (medium reasoning) with no approvals or sandbox;
 - a five-minute live `val_bpb`/GPU dashboard;
 - a one-minute memory scheduler that closes and trains two-hour windows;
-- a local dashboard web server on `127.0.0.1:8765`.
+- a local dashboard web server on `127.0.0.1:8876` by default.
 
 ```bash
 bash scripts/launch_3day.sh

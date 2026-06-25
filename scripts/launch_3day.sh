@@ -3,6 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SESSION="${AUTORESEARCH_TMUX_SESSION:-autoresearch-3d}"
+PORT="${AUTORESEARCH_DASHBOARD_PORT:-8876}"
 RUN_DIR="${ROOT}/run_artifacts/current"
 cd "${ROOT}"
 
@@ -21,9 +22,9 @@ tmux new-window -t "${SESSION}" -n monitor \
 tmux new-window -t "${SESSION}" -n memory \
   "cd '${ROOT}' && uv run --extra memory python scripts/memory_daemon.py --duration-hours 72 --poll-seconds 60 --output-dir '${RUN_DIR}' >> '${RUN_DIR}/memory_console.log' 2>&1"
 tmux new-window -t "${SESSION}" -n dashboard \
-  "cd '${ROOT}' && uv run python -m http.server 8765 --bind 127.0.0.1 --directory '${RUN_DIR}' >> '${RUN_DIR}/dashboard_server.log' 2>&1"
+  "cd '${ROOT}' && uv run python -m http.server '${PORT}' --bind 127.0.0.1 --directory '${RUN_DIR}' >> '${RUN_DIR}/dashboard_server.log' 2>&1"
 
 echo "Started ${SESSION}"
 echo "Attach: tmux attach -t ${SESSION}"
 echo "Dashboard: ${RUN_DIR}/index.html"
-echo "Dashboard URL on this host: http://127.0.0.1:8765"
+echo "Dashboard URL on this host: http://127.0.0.1:${PORT}"
