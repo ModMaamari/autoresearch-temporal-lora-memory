@@ -1,0 +1,48 @@
+memory:
+  enabled: true
+  interval: "1d"
+  timezone: "UTC"
+  interval_change_policy: "close_immediately"
+  min_events_for_lora: 10
+  min_train_examples_for_lora: 32
+  max_events_per_window: 500
+  max_train_examples_per_window: 2000
+  auto_train_on_close: false
+collection:
+  collect_git_diff: true
+  collect_full_train_py_snapshot: false
+  collect_run_log: true
+  run_log_tail_lines_on_success: 80
+  run_log_tail_lines_on_failure: 200
+  collect_results_tsv: true
+  collect_human_notes: true
+lora:
+  base_research_model: "Qwen/Qwen2.5-Coder-7B-Instruct"
+  base_model_revision: null
+  rank: 8
+  alpha: 16
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  learning_rate: 0.0002
+  epochs: 2
+  max_seq_len: 4096
+  bf16: true
+  load_in_4bit: true
+  gradient_checkpointing: true
+  seed: 42
+retrieval:
+  enabled: true
+  top_k_windows: 3
+  top_k_events_per_window: 20
+  use_bm25: true
+  use_embeddings: false
+routing:
+  default_policy: "explicit_time_or_latest"
+  allow_multi_adapter: false
+  latest_n_if_no_time_given: 1
+context_generation:
+  output_file: "memory/active_context.md"
+  include_exact_evidence: true
+  include_commit_hashes: true
+  include_failed_experiments: true
+  max_context_tokens: 6000

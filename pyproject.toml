@@ -16,6 +16,24 @@ dependencies = [
     "torch==2.9.1",
 ]
 
+[project.optional-dependencies]
+memory = [
+    "accelerate>=1.2",
+    "bitsandbytes>=0.45",
+    "datasets>=3.2",
+    "peft>=0.14",
+    "pyyaml>=6.0",
+    "rank-bm25>=0.2.2",
+    "rich>=13.9",
+    "sentence-transformers>=3.3",
+    "transformers>=4.47",
+    "typer>=0.15",
+]
+dev = ["pytest>=8.3"]
+
+[project.scripts]
+autoresearch-memory = "memory_system.cli:main"
+
 [tool.uv.sources]
 torch = [
     { index = "pytorch-cu128" },

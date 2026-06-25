@@ -21,3 +21,12 @@ dev/
 
 # Results file
 results.tsv
+memory/config.yaml
+memory/active_context.md
+memory/raw/events.jsonl
+memory/raw/logs/
+memory/raw/notes/
+memory/windows/
+memory/registry/*.jsonl
+memory/registry/*.sqlite
+run.log
